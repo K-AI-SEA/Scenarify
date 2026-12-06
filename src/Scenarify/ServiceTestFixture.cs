@@ -10,7 +10,7 @@ using Xunit;
 namespace Scenarify;
 
 /// <summary>
-/// Something a fixture starts after configuration is built and before the health wait, and disposes
+/// Something a fixture starts after configuration is built and before the mock files and health wait, and disposes
 /// with the fixture — a stream host, a Redis connection. Add-on packages contribute features so the
 /// core library takes none of their dependencies.
 /// </summary>
@@ -23,7 +23,7 @@ public interface IFixtureFeature : IAsyncDisposable
 /// <summary>Everything a <see cref="ServiceTestFixture"/> needs to know about the service under test.</summary>
 public sealed record ServiceTestOptions
 {
-    /// <summary>Initialise MockServer: wait for it, reset it once (see <see cref="ResetMockServerOnStart"/>), load <see cref="MockServerFiles"/>.</summary>
+    /// <summary>Initialise MockServer: wait for it, reset it once (see <see cref="ResetMockServerOnStart"/>), after <see cref="Features"/> start, load <see cref="MockServerFiles"/>.</summary>
     public bool MockServer { get; init; }
 
     /// <summary>
@@ -33,7 +33,7 @@ public sealed record ServiceTestOptions
     /// </summary>
     public bool ResetMockServerOnStart { get; init; } = true;
 
-    /// <summary>Expectation files loaded before the health wait (some services call dependencies at startup).</summary>
+    /// <summary>Expectation files loaded after <see cref="Features"/> start and before the health wait, so a recorder sees what the mocked data causes.</summary>
     public IReadOnlyList<string> MockServerFiles { get; init; } = [];
 
     /// <summary>Scopes sent when a step gives none; scenario steps expand tokens in it (<c>brand-r:{{brand}}</c>).</summary>
@@ -48,7 +48,7 @@ public sealed record ServiceTestOptions
     /// </summary>
     public bool UniqueBrandPerScenario { get; init; }
 
-    /// <summary>Features started before the health wait, e.g. <c>RedisFeature</c>.</summary>
+    /// <summary>Features started before the mock files load, e.g. <c>RedisFeature</c>.</summary>
     public IReadOnlyList<IFixtureFeature> Features { get; init; } = [];
 
     /// <summary>In-memory configuration defaults, overridden by <c>GLOBAL_</c> environment variables, then unprefixed ones, then <c>DOTNET_</c> ones.</summary>
@@ -229,15 +229,12 @@ public abstract class ServiceTestFixture : IAsyncLifetime
         // service ("still failing after 244 attempts: A task was canceled") for a stack that was never asked.
         if (Options.MockServer)
         {
-            using var mockCts = new CancellationTokenSource(Options.StartupTimeout);
             var url = new Uri(Config[MockServerUrlKey]!);
             var client = new MockServerClient(url.DnsSafeHost, url.Port);
             Log($"Waiting for MockServer at {url}");
             await client.WaitUntilReadyAsync(Options.StartupTimeout);
             if (Options.ResetMockServerOnStart)
                 await client.ResetAsync();
-            foreach (var file in Options.MockServerFiles)
-                await client.LoadExpectationsAsync(Json.File(file), NewVariables(), mockCts.Token);
             mockServer = client;
         }
 
@@ -245,6 +242,14 @@ public abstract class ServiceTestFixture : IAsyncLifetime
         {
             using var featureCts = new CancellationTokenSource(Options.StartupTimeout);
             await feature.StartAsync(this, featureCts.Token);
+        }
+
+        // After the features: a service that polls its mocks must not publish before a recorder is listening.
+        if (mockServer is not null)
+        {
+            using var loadCts = new CancellationTokenSource(Options.StartupTimeout);
+            foreach (var file in Options.MockServerFiles)
+                await mockServer.LoadExpectationsAsync(Json.File(file), NewVariables(), loadCts.Token);
         }
 
         using var readyCts = new CancellationTokenSource(Options.StartupTimeout);

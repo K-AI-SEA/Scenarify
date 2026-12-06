@@ -91,8 +91,8 @@ A fixture, once per test project:
 ```csharp
 public sealed class Fixture() : ServiceTestFixture(new ServiceTestOptions
 {
-    MockServer = true,                                     // wait, reset once, then load MockServerFiles
-    MockServerFiles = ["mockserver/pricing-service.json"], // loaded before the health wait
+    MockServer = true,                                     // wait, reset once; load MockServerFiles after Features
+    MockServerFiles = ["mockserver/pricing-service.json"], // loaded after Features, before the health wait
     DefaultScopes = "orders-r:{{brand}} orders-w",         // sent as auth-claim-scopes (tokens expand)
     Features = [new RedisFeature(publish: ["orders"], record: ["order-shipped"])],
 });

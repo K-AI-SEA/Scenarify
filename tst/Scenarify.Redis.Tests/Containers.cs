@@ -95,3 +95,28 @@ public sealed class NoResetFixture(string mockUrl) : ServiceTestFixture(new Serv
     ResetMockServerOnStart = false,
     Config = new Dictionary<string, string?> { [BaseUrlKey] = mockUrl, [MockServerUrlKey] = mockUrl },
 });
+
+// Records whether the mock file was already served while features were starting.
+public sealed class MockProbeFeature(string url) : IFixtureFeature
+{
+    public System.Net.HttpStatusCode StatusAtStart { get; private set; }
+
+    public async ValueTask StartAsync(ServiceTestFixture fixture, CancellationToken ct)
+    {
+        using var http = new HttpClient();
+        using var response = await http.GetAsync(url, ct);
+        StatusAtStart = response.StatusCode;
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
+
+public sealed class StartupOrderFixture(string mockUrl, MockProbeFeature probe) : ServiceTestFixture(new ServiceTestOptions
+{
+    MockServer = true,
+    ResetMockServerOnStart = false,
+    MockServerFiles = ["mockserver/startup-order.json"],
+    Features = [probe],
+    Config = new Dictionary<string, string?> { [BaseUrlKey] = mockUrl, [MockServerUrlKey] = mockUrl },
+    ServesHttp = false,
+});

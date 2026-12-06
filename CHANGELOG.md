@@ -4,6 +4,14 @@ Every push to `main` publishes a new patch version automatically (see `version.j
 not manually tagged), so not every version number gets its own entry here. This file tracks what
 actually changed.
 
+## 2026-12-06
+
+### Fixed
+
+- `ServiceTestFixture` now loads `MockServerFiles` after the features have started, not before. A service that polls
+  a mocked dependency could publish before `StreamRecorder` was listening, and the test then never saw the message.
+  A custom `IFixtureFeature` must no longer expect those files to be loaded when it starts.
+
 ## 2026-11-08
 
 ### Changed
