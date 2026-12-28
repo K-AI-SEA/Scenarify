@@ -8,6 +8,7 @@
     "semVer": 2
   },
   "pathFilters": [
-    "."
+    ".",
+    ":!rust"
   ]
 }

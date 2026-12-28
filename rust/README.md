@@ -1,0 +1,68 @@
+# Scenarify for Rust
+
+Given/When/Then tests for a service that runs in its own process or container: HTTP steps, MockServer stubs, and JSON
+matching that lists every difference. It is a Rust version of [Scenarify for .NET](../README.md),
+and uses the same case files, mock files and `{{tokens}}`.
+
+**Status:** early. HTTP, mocks, matching and the fixture work. Redis Streams steps are next. Not on crates.io yet.
+
+```rust
+use std::sync::LazyLock;
+use scenarify::{Fixture, FixtureOptions, http, mock};
+
+static FIXTURE: LazyLock<Fixture> = LazyLock::new(|| {
+    Fixture::start(FixtureOptions {
+        mock_server: true,
+        mock_server_files: vec!["mockserver/pricing.json".into()],
+        default_scopes: Some("orders-r:{{brand}} orders-w".into()),
+        ..Default::default()
+    })
+});
+
+#[test]
+fn order_created_then_listed() {
+    FIXTURE
+        .scenario()
+        .given(mock::post("/notify/{{customerId}}"))
+        .when(http::post("v1/orders/{{brand}}", "cases/create.json"))
+        .capture("orderId", "$")
+        .then(http::get("v1/orders/{{brand}}/{{orderId}}").matches(r#"{ "status": "Pending" }"#))
+        .then(mock::received("POST", "/notify/{{customerId}}").times(1))
+        .run();
+}
+```
+
+- The service's address comes from `SvcHttpUrl` and MockServer's from `MockServerBaseUri`, as in .NET.
+- Tests are plain `#[test]` functions. Scenarify runs its own runtime, so a shared fixture keeps working between tests. In an
+  async test, use `.run_async().await`.
+- For anything the steps do not cover, use `.given_fn`, `.when_fn` or `.then_fn` with an async closure. `assert!` works there.
+
+## Know before you use it
+
+- **Use `cargo test`, not `cargo nextest`.** Nextest runs each test in its own process, so the fixture would start every time.
+- **Nothing stops the fixture at the end.** Rust never drops a static. Call `Fixture::stop` where that matters.
+- **It turns on two `serde_json` features**, `arbitrary_precision` and `preserve_order`. Cargo applies them to everything built
+  together with your tests, so keep these tests in a package of their own, away from the service's code.
+- It calls `http://` addresses only.
+
+## Not the same as .NET
+
+| .NET | Rust |
+|---|---|
+| Snapshots, case records | Left out |
+| `Http.Post(path)` with no body | `http::post_empty(path)` |
+| `Mock.Get(path, body, status)` | `mock::get(path).responds(body).status(404)` |
+| `.When(first, second)` | `.when_in_order([first, second])` |
+| `.Eventually(timeout)` on a step | `.eventually_within(timeout)` |
+| A timestamp with no offset is in the machine's time zone | It is in UTC |
+
+## Working on it
+
+Both versions run the cases in [`conformance/`](../conformance/README.md). Change a shared behaviour there first.
+
+```bash
+docker run -d -p 1080:1080 mockserver/mockserver:5.15.0
+cd rust && SCENARIFY_TEST_MOCKSERVER=http://localhost:1080 cargo test
+```
+
+Without that variable the MockServer tests are skipped.

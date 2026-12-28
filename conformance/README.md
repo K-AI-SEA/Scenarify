@@ -1,8 +1,8 @@
 # Conformance cases
 
 These cases define how Scenarify matches JSON, expands tokens, reads paths and applies patches. Every implementation
-runs the same files, so the C# and Rust versions cannot drift apart. The C# runner is
-`tst/Scenarify.UnitTests/ConformanceTests.cs`.
+runs the same files, so the C# and Rust versions cannot drift apart. The runners are
+`tst/Scenarify.UnitTests/ConformanceTests.cs` and `rust/crates/scenarify/tests/conformance.rs`.
 
 When you change one of these behaviours, change the case here first.
 

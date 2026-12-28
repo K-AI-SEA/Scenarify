@@ -80,8 +80,8 @@ fn order_created_then_listed() {
 
 ## Steps
 
-The Rust code would go in a separate `Scenarify-rs` repository, as
-[RedisEvents-rs](https://github.com/bklooste/RedisEvents-rs) does.
+The Rust code is in [`rust/`](../../rust/README.md) in this repository, so both versions run the same conformance files. It has
+its own workflow and does not change the NuGet version.
 
 1. **Shared conformance cases.** Turn the C# tests for matching, tokens and paths into JSON case files that both
    versions run. Done when the C# version passes them all. This is useful even if the Rust version stops here.
@@ -89,7 +89,7 @@ The Rust code would go in a separate `Scenarify-rs` repository, as
 2. **Core crate.** Build the scenario builder, HTTP and mock steps, JSON matching, `Eventually` and the fixture. Done
    when every shared case passes, and the HTTP and mock tests pass against a real MockServer.
    **Done 2026-12-28:** all 130 cases pass, and the HTTP and mock tests pass against MockServer 5.15 and the Rust
-   `mock-server`. The code is a local repository so far, not on GitHub.
+   `mock-server`.
 3. **Redis crate.** Settle the open recorder question first, then build the sender, recorder and steps. Done when each C#
    stream test has a passing Rust equivalent, including topics with two partitions.
 4. **Pilot.** Convert the tests of one mid-sized service that uses both streams and mocks, and run both suites against
