@@ -449,5 +449,12 @@
     "actual": { "id": 2, "legs": [{ "placedAt": "b", "x": 1 }] },
     "options": { "exact": true, "ignoring": ["id", "legs[*].placedAt"] },
     "mismatches": []
+  },
+  {
+    "name": "ignoring keeps the order of the remaining differences",
+    "expected": { "id": 1, "a": 1, "b": 1, "c": 1 },
+    "actual": { "id": 2, "a": 2, "b": 2, "c": 2 },
+    "options": { "ignoring": ["id"] },
+    "mismatches": [{ "path": "$.a", "expected": "1", "actual": "2" }, { "path": "$.b", "expected": "1", "actual": "2" }, { "path": "$.c", "expected": "1", "actual": "2" }]
   }
 ]
