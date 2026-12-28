@@ -7,8 +7,9 @@ use redis::aio::ConnectionManager;
 use redisevents::Connection;
 use redisevents::config::TopicOptions;
 use redisevents::connection::stackexchange::to_redis_url;
+use redisevents::wire::Keys;
 use scenarify::eventually::eventually;
-use scenarify::{Error, Fixture, FixtureFeature, Result, ScenarioContext};
+use scenarify::{Error, Fixture, FixtureFeature, Readiness, Result, ScenarioContext};
 use tokio::sync::{Mutex, OnceCell};
 
 use crate::channel::Channel;
@@ -101,6 +102,19 @@ impl RedisFeature {
         self.started().map(|started| started.connection.shared())
     }
 
+    /// Whether a running instance of this consumer owns a partition of the topic. Give both names in full, as the service
+    /// passes them to `redisevents`.
+    ///
+    /// # Errors
+    /// Before the fixture has started, or when Redis fails.
+    pub async fn owns_partition(&self, topic: &str, consumer: &str) -> Result<bool> {
+        let key = Keys::from_env().ownership(topic, consumer);
+        let fields: Vec<String> =
+            redis::cmd("HKEYS").arg(key).query_async(&mut self.connection()?).await.map_err(|e| error(&e))?;
+        // The other fields, `i:<instance>`, are instances that are running and may own nothing.
+        Ok(fields.iter().any(|field| field.parse::<u32>().is_ok()))
+    }
+
     /// A key as the [`data`](crate::data) steps use it: with the prefix, and its tokens expanded.
     ///
     /// # Errors
@@ -178,6 +192,29 @@ impl FixtureFeature for RedisFeature {
             }
         })
     }
+}
+
+/// Ready once this consumer owns a partition of each topic: for a worker with no HTTP listener, in
+/// `FixtureOptions::readiness`.
+///
+/// A consumer that starts at the beginning of a topic misses nothing published after this. Give the names in full. The
+/// options need a [`RedisFeature`]. For more than one consumer, call [`RedisFeature::owns_partition`] in a
+/// [`Readiness::new`].
+#[must_use]
+pub fn consumer_ready(consumer: &str, topics: &[&str]) -> Readiness {
+    let consumer = consumer.to_owned();
+    let topics: Vec<String> = topics.iter().map(|&topic| topic.to_owned()).collect();
+    Readiness::new(move |fixture| {
+        let (consumer, topics) = (consumer.clone(), topics.clone());
+        async move {
+            for topic in &topics {
+                if !fixture.feature::<RedisFeature>()?.owns_partition(topic, &consumer).await? {
+                    return Err(Error::new(format!("consumer '{consumer}' owns no partition of '{topic}'")));
+                }
+            }
+            Ok(())
+        }
+    })
 }
 
 pub(crate) fn topic_options(topic: &str, partitions: &HashMap<String, u32>) -> Result<TopicOptions> {

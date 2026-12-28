@@ -39,6 +39,8 @@ fn a_payment_completes_the_order() {
   `{{customerId}}`.
 - It starts at the end of each stream and saves no positions in Redis. After an error it carries on from the last message
   it saw.
+- **A worker with no HTTP listener** is ready once it reads its topic: set `serves_http: false` and
+  `readiness: Some(consumer_ready("billing", &["orders"]))`, with the consumer and topic names in full.
 - Redis is found through the `Streams:ConnectionString` setting (`Streams__ConnectionString` in the environment).
 - Redis 7.4 or later is needed; the `json_*` steps need Redis 8 or the JSON module.
 
