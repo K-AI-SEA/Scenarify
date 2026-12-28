@@ -29,4 +29,8 @@
         <ProjectReference Include="..\..\src\Scenarify\Scenarify.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Include="..\..\conformance\*.json" LinkBase="conformance" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>

@@ -1,0 +1,460 @@
+[
+  {
+    "name": "subset ignores extra properties",
+    "expected": { "a": 1 },
+    "actual": { "a": 1, "b": 2 },
+    "mismatches": []
+  },
+  {
+    "name": "exact reports extra properties by path",
+    "expected": { "a": 1 },
+    "actual": { "a": 1, "b": { "c": 2 } },
+    "options": { "exact": true },
+    "mismatches": [{ "path": "$.b", "expected": "(missing)", "actual": "{\"c\":2}" }]
+  },
+  {
+    "name": "exact applies to nested objects",
+    "expected": { "a": { "b": 1 } },
+    "actual": { "a": { "b": 1, "c": 2 } },
+    "options": { "exact": true },
+    "mismatches": [{ "path": "$.a.c", "expected": "(missing)", "actual": "2" }]
+  },
+  {
+    "name": "missing property is reported even when expected null",
+    "expected": { "a": null },
+    "actual": {},
+    "mismatches": [{ "path": "$.a", "expected": "null", "actual": "(missing)" }]
+  },
+  {
+    "name": "expected null rejects a value",
+    "expected": { "a": null },
+    "actual": { "a": 1 },
+    "mismatches": [{ "path": "$.a", "expected": "null", "actual": "1" }]
+  },
+  {
+    "name": "value rejects null",
+    "expected": { "a": 1 },
+    "actual": { "a": null },
+    "mismatches": [{ "path": "$.a", "expected": "1", "actual": "null" }]
+  },
+  {
+    "name": "every difference is listed with nested paths",
+    "expected": { "status": "Settled", "legs": [{ "odds": 2.5 }, { "odds": 3 }] },
+    "actual": { "status": "Accepted", "legs": [{ "odds": 2.5 }, { "odds": 4 }] },
+    "mismatches": [{ "path": "$.status", "expected": "\"Settled\"", "actual": "\"Accepted\"" }, { "path": "$.legs[1].odds", "expected": "3", "actual": "4" }]
+  },
+  {
+    "name": "a name that is not simple is quoted in the path",
+    "expected": { "a b": 1 },
+    "actual": { "a b": 2 },
+    "mismatches": [{ "path": "$['a b']", "expected": "1", "actual": "2" }]
+  },
+  {
+    "name": "object expected",
+    "expected": { "a": {} },
+    "actual": { "a": [] },
+    "mismatches": [{ "path": "$.a", "expected": "an object", "actual": "[]" }]
+  },
+  {
+    "name": "array expected",
+    "expected": { "a": [] },
+    "actual": { "a": {} },
+    "mismatches": [{ "path": "$.a", "expected": "an array", "actual": "{}" }]
+  },
+  {
+    "name": "numbers compare by value: trailing zero",
+    "expected": { "n": 10 },
+    "actual": { "n": 10.0 },
+    "mismatches": []
+  },
+  {
+    "name": "numbers compare by value: exponent",
+    "expected": { "n": 1e2 },
+    "actual": { "n": 100 },
+    "mismatches": []
+  },
+  {
+    "name": "numbers compare by value: fraction with trailing zero",
+    "expected": { "n": 0.1 },
+    "actual": { "n": 0.10 },
+    "mismatches": []
+  },
+  {
+    "name": "numbers compare by value: negative zero",
+    "expected": { "n": 0 },
+    "actual": { "n": -0.0 },
+    "mismatches": []
+  },
+  {
+    "name": "29 digit numbers that differ in the last digit are different",
+    "expected": { "n": 79228162514264337593543950334 },
+    "actual": { "n": 79228162514264337593543950335 },
+    "mismatches": [{ "path": "$.n", "expected": "79228162514264337593543950334", "actual": "79228162514264337593543950335" }]
+  },
+  {
+    "name": "28 decimal places that differ in the last digit are different",
+    "expected": { "n": 0.1234567890123456789012345678 },
+    "actual": { "n": 0.1234567890123456789012345679 },
+    "mismatches": [{ "path": "$.n" }]
+  },
+  {
+    "name": "integers above 2^53 that differ by one are different",
+    "expected": { "n": 9007199254740993 },
+    "actual": { "n": 9007199254740992 },
+    "mismatches": [{ "path": "$.n", "expected": "9007199254740993", "actual": "9007199254740992" }]
+  },
+  {
+    "name": "numbers beyond decimal range still compare",
+    "expected": { "n": 1e300 },
+    "actual": { "n": 10e299 },
+    "mismatches": []
+  },
+  {
+    "name": "timestamps compare as instants: fraction digits",
+    "expected": { "t": "2026-09-17T10:00:02.0790660Z" },
+    "actual": { "t": "2026-09-17T10:00:02.079066Z" },
+    "mismatches": []
+  },
+  {
+    "name": "timestamps compare as instants: offset",
+    "expected": { "t": "2026-09-17T10:00:02Z" },
+    "actual": { "t": "2026-09-17T20:00:02+10:00" },
+    "mismatches": []
+  },
+  {
+    "name": "timestamps compare as instants: one microsecond apart",
+    "expected": { "t": "2026-09-17T10:00:02.0790660Z" },
+    "actual": { "t": "2026-09-17T10:00:02.079067Z" },
+    "mismatches": [{ "path": "$.t", "expected": "\"2026-09-17T10:00:02.0790660Z\"", "actual": "\"2026-09-17T10:00:02.079067Z\"" }]
+  },
+  {
+    "name": "timestamps compare as instants: a date is not an instant",
+    "expected": { "t": "2026-09-17" },
+    "actual": { "t": "2026-09-17T00:00:00Z" },
+    "mismatches": [{ "path": "$.t", "expected": "\"2026-09-17\"", "actual": "\"2026-09-17T00:00:00Z\"" }]
+  },
+  {
+    "name": "string and number are different",
+    "expected": { "n": "10" },
+    "actual": { "n": 10 },
+    "mismatches": [{ "path": "$.n", "expected": "\"10\"", "actual": "10" }]
+  },
+  {
+    "name": "true and false are different",
+    "expected": { "b": true },
+    "actual": { "b": false },
+    "mismatches": [{ "path": "$.b", "expected": "true", "actual": "false" }]
+  },
+  {
+    "name": "strings are case sensitive",
+    "expected": "a",
+    "actual": "A",
+    "mismatches": [{ "path": "$", "expected": "\"a\"", "actual": "\"A\"" }]
+  },
+  {
+    "name": "ordered arrays report length and element",
+    "expected": [1, 2, 3],
+    "actual": [1, 5],
+    "mismatches": [{ "path": "$.length", "expected": "3", "actual": "2" }, { "path": "$[1]", "expected": "2", "actual": "5" }]
+  },
+  {
+    "name": "arrays are ordered by default",
+    "expected": [1, 2],
+    "actual": [2, 1],
+    "mismatches": [{ "path": "$[0]", "expected": "1", "actual": "2" }, { "path": "$[1]", "expected": "2", "actual": "1" }]
+  },
+  {
+    "name": "subset does not allow extra array elements",
+    "expected": [1],
+    "actual": [1, 2],
+    "mismatches": [{ "path": "$.length", "expected": "1", "actual": "2" }]
+  },
+  {
+    "name": "unordered arrays match any order with subset elements",
+    "expected": [{ "id": "b" }, { "id": "a" }],
+    "actual": [{ "id": "a", "x": 1 }, { "id": "b" }],
+    "options": { "unorderedArrays": true },
+    "mismatches": []
+  },
+  {
+    "name": "unordered arrays do not reuse an element",
+    "expected": [{ "id": "a" }, { "id": "a" }],
+    "actual": [{ "id": "a" }, { "id": "b" }],
+    "options": { "unorderedArrays": true },
+    "mismatches": [{ "path": "$[1]" }]
+  },
+  {
+    "name": "unordered arrays still need the same length",
+    "expected": [1],
+    "actual": [2, 1],
+    "options": { "unorderedArrays": true },
+    "mismatches": [{ "path": "$.length", "expected": "1", "actual": "2" }]
+  },
+  {
+    "name": "unordered applies to nested arrays",
+    "expected": { "a": [{ "b": [1, 2] }] },
+    "actual": { "a": [{ "b": [2, 1] }] },
+    "options": { "unorderedArrays": true },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: any takes null",
+    "expected": { "v": "{{any}}" },
+    "actual": { "v": null },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: any takes an array",
+    "expected": { "v": "{{any}}" },
+    "actual": { "v": [1] },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: spaces inside the braces",
+    "expected": { "v": "{{ any }}" },
+    "actual": { "v": 1 },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: guid",
+    "expected": { "v": "{{any:guid}}" },
+    "actual": { "v": "5b4e7c3a-0a36-4a38-9a90-5d2e9a2b1c11" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: upper case guid",
+    "expected": { "v": "{{any:guid}}" },
+    "actual": { "v": "5B4E7C3A-0A36-4A38-9A90-5D2E9A2B1C11" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: guid without dashes",
+    "expected": { "v": "{{any:guid}}" },
+    "actual": { "v": "5b4e7c3a0a364a389a905d2e9a2b1c11" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: datetime in UTC",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "2026-09-15T10:11:12.123Z" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: datetime with an offset",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "2026-09-15T10:11:12+10:00" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: date only",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "2026-09-15" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: number",
+    "expected": { "v": "{{any:number}}" },
+    "actual": { "v": 3.5 },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: string",
+    "expected": { "v": "{{any:string}}" },
+    "actual": { "v": "x" },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: bool",
+    "expected": { "v": "{{any:bool}}" },
+    "actual": { "v": false },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: object",
+    "expected": { "v": "{{any:object}}" },
+    "actual": { "v": {} },
+    "mismatches": []
+  },
+  {
+    "name": "matcher accepts: array",
+    "expected": { "v": "{{any:array}}" },
+    "actual": { "v": [] },
+    "mismatches": []
+  },
+  {
+    "name": "matcher rejects: text is not a guid",
+    "expected": { "v": "{{any:guid}}" },
+    "actual": { "v": "not-a-guid" },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:guid}}", "actual": "\"not-a-guid\"" }]
+  },
+  {
+    "name": "matcher rejects: word is not a datetime",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "soon" },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:datetime}}", "actual": "\"soon\"" }]
+  },
+  {
+    "name": "matcher rejects: digits are not a datetime",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "42" },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:datetime}}", "actual": "\"42\"" }]
+  },
+  {
+    "name": "matcher rejects: impossible date",
+    "expected": { "v": "{{any:datetime}}" },
+    "actual": { "v": "2026-13-45T00:00:00Z" },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:datetime}}", "actual": "\"2026-13-45T00:00:00Z\"" }]
+  },
+  {
+    "name": "matcher rejects: quoted number",
+    "expected": { "v": "{{any:number}}" },
+    "actual": { "v": "3.5" },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:number}}", "actual": "\"3.5\"" }]
+  },
+  {
+    "name": "matcher rejects: number is not a string",
+    "expected": { "v": "{{any:string}}" },
+    "actual": { "v": 1 },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:string}}", "actual": "1" }]
+  },
+  {
+    "name": "matcher rejects: null is not a string",
+    "expected": { "v": "{{any:string}}" },
+    "actual": { "v": null },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:string}}", "actual": "null" }]
+  },
+  {
+    "name": "matcher rejects: zero is not a bool",
+    "expected": { "v": "{{any:bool}}" },
+    "actual": { "v": 0 },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:bool}}", "actual": "0" }]
+  },
+  {
+    "name": "matcher rejects: null is not an object",
+    "expected": { "v": "{{any:object}}" },
+    "actual": { "v": null },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:object}}", "actual": "null" }]
+  },
+  {
+    "name": "matcher rejects: object is not an array",
+    "expected": { "v": "{{any:array}}" },
+    "actual": { "v": {} },
+    "mismatches": [{ "path": "$.v", "expected": "{{any:array}}", "actual": "{}" }]
+  },
+  {
+    "name": "any still requires presence",
+    "expected": { "v": "{{any}}" },
+    "actual": {},
+    "mismatches": [{ "path": "$.v", "expected": "\"{{any}}\"", "actual": "(missing)" }]
+  },
+  {
+    "name": "absent accepts: missing",
+    "expected": { "v": "{{absent}}" },
+    "actual": {},
+    "mismatches": []
+  },
+  {
+    "name": "absent accepts: null",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": null },
+    "mismatches": []
+  },
+  {
+    "name": "absent accepts: false",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": false },
+    "mismatches": []
+  },
+  {
+    "name": "absent accepts: zero",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": 0 },
+    "mismatches": []
+  },
+  {
+    "name": "absent accepts: zero with a fraction",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": 0.0 },
+    "mismatches": []
+  },
+  {
+    "name": "absent accepts: empty string",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": "" },
+    "mismatches": []
+  },
+  {
+    "name": "absent rejects: true",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": true },
+    "mismatches": [{ "path": "$.v", "expected": "{{absent}}", "actual": "true" }]
+  },
+  {
+    "name": "absent rejects: one",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": 1 },
+    "mismatches": [{ "path": "$.v", "expected": "{{absent}}", "actual": "1" }]
+  },
+  {
+    "name": "absent rejects: text",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": "x" },
+    "mismatches": [{ "path": "$.v", "expected": "{{absent}}", "actual": "\"x\"" }]
+  },
+  {
+    "name": "absent rejects: empty object",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": {} },
+    "mismatches": [{ "path": "$.v", "expected": "{{absent}}", "actual": "{}" }]
+  },
+  {
+    "name": "absent rejects: empty array",
+    "expected": { "v": "{{absent}}" },
+    "actual": { "v": [] },
+    "mismatches": [{ "path": "$.v", "expected": "{{absent}}", "actual": "[]" }]
+  },
+  {
+    "name": "contains finds a substring",
+    "expected": { "detail": "{{contains:Not enough funds}}" },
+    "actual": { "detail": "Not enough funds in wallet" },
+    "mismatches": []
+  },
+  {
+    "name": "contains is case sensitive",
+    "expected": { "detail": "{{contains:Not enough funds}}" },
+    "actual": { "detail": "not enough funds" },
+    "mismatches": [{ "path": "$.detail", "expected": "{{contains:Not enough funds}}", "actual": "\"not enough funds\"" }]
+  },
+  {
+    "name": "contains rejects a number",
+    "expected": { "detail": "{{contains:Not enough funds}}" },
+    "actual": { "detail": 3 },
+    "mismatches": [{ "path": "$.detail", "expected": "{{contains:Not enough funds}}", "actual": "3" }]
+  },
+  {
+    "name": "braces that are not a matcher compare as text",
+    "expected": { "v": "{{other}}" },
+    "actual": { "v": "{{other}}" },
+    "mismatches": []
+  },
+  {
+    "name": "unknown matcher is an error",
+    "expected": { "v": "{{any:colour}}" },
+    "actual": { "v": 1 },
+    "errorContains": ["any:colour"]
+  },
+  {
+    "name": "ignoring removes paths from both sides",
+    "expected": { "id": 1, "legs": [{ "placedAt": "a", "x": 1 }] },
+    "actual": { "id": 2, "legs": [{ "placedAt": "b", "x": 1 }] },
+    "options": { "exact": true, "ignoring": ["id", "legs[*].placedAt"] },
+    "mismatches": []
+  },
+  {
+    "name": "ignoring keeps the order of the remaining differences",
+    "expected": { "id": 1, "a": 1, "b": 1, "c": 1 },
+    "actual": { "id": 2, "a": 2, "b": 2, "c": 2 },
+    "options": { "ignoring": ["id"] },
+    "mismatches": [{ "path": "$.a", "expected": "1", "actual": "2" }, { "path": "$.b", "expected": "1", "actual": "2" }, { "path": "$.c", "expected": "1", "actual": "2" }]
+  }
+]

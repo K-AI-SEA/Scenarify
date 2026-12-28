@@ -15,61 +15,12 @@ public class JsonPathsAndSnapshotTests
         }
         """;
 
-    [Theory]
-    [InlineData("status", "\"Settled\"")]
-    [InlineData("$.status", "\"Settled\"")]
-    [InlineData("$.legs[1].odds", "1.5")]
-    [InlineData("legs[0].product.code", "\"FWIN\"")]
-    [InlineData("$['payout']", "35.0")]
-    public void select_single(string path, string expected)
-    {
-        Assert.Equal(expected, JsonPaths.SelectSingle(JsonNode.Parse(Bet), path)!.ToJsonString());
-    }
-
-    [Fact]
-    public void select_wildcard_yields_concrete_paths()
-    {
-        var hits = JsonPaths.Select(JsonNode.Parse(Bet), "legs[*].product.marketType").ToList();
-        Assert.Equal(["$.legs[0].product.marketType", "$.legs[1].product.marketType"], hits.Select(h => h.Path));
-    }
-
-    [Fact]
-    public void select_single_explains_zero_or_many()
-    {
-        Assert.Contains("selected nothing", Assert.Throws<InvalidOperationException>(() => JsonPaths.SelectSingle(JsonNode.Parse(Bet), "nope")).Message);
-        Assert.Contains("more than one", Assert.Throws<InvalidOperationException>(() => JsonPaths.SelectSingle(JsonNode.Parse(Bet), "legs[*].odds")).Message);
-    }
-
-    [Fact]
-    public void project_keeps_structure_of_selected_paths_only()
-    {
-        var projected = JsonPaths.Project(JsonNode.Parse(Bet), ["status", "legs[*].product.marketType", "payout"]);
-        Assert.Equal(
-            """{"status":"Settled","legs":[{"product":{"marketType":"win"}},{"product":{"marketType":"place"}}],"payout":35.0}""",
-            projected!.ToJsonString());
-    }
-
-    [Fact]
-    public void project_merges_overlapping_array_paths()
-    {
-        var projected = JsonPaths.Project(JsonNode.Parse(Bet), ["legs[*].odds", "legs[0].product.code"]);
-        Assert.Equal("""{"legs":[{"odds":3.5,"product":{"code":"FWIN"}},{"odds":1.5}]}""", projected!.ToJsonString());
-    }
-
     [Fact]
     public void project_single_index_fills_other_elements_with_any()
     {
         var projected = JsonPaths.Project(JsonNode.Parse(Bet), ["legs[1].odds"]);
         Assert.Equal("""{"legs":["{{any}}",{"odds":1.5}]}""", projected!.ToJsonString());
         Assert.True(JsonMatch.IsMatch(projected, JsonNode.Parse(Bet)));
-    }
-
-    [Fact]
-    public void remove_handles_wildcards()
-    {
-        var node = JsonNode.Parse(Bet);
-        JsonPaths.Remove(node, "legs[*].product");
-        Assert.DoesNotContain("product", node!.ToJsonString());
     }
 
     [Fact]

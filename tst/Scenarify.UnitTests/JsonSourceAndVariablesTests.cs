@@ -64,45 +64,6 @@ public class JsonSourceAndVariablesTests
     }
 
     [Fact]
-    public void unquoted_tokens_become_json()
-    {
-        var vars = new ScenarioVariables("sbx", "c1").Set("odds", 3.5).Set("ids", new[] { "a", "b" });
-        var node = vars.ExpandJson("""{ "odds": {{odds}}, "ids": {{ids}}, "any": {{any:number}} }""")!;
-        Assert.Equal("""{"odds":3.5,"ids":["a","b"],"any":"{{any:number}}"}""", node.ToJsonString());
-    }
-
-    [Fact]
-    public void tokens_inside_strings_and_keys_are_textual()
-    {
-        var vars = new ScenarioVariables("sbx", "c1").Set("n", 7);
-        var node = vars.ExpandJson("""{ "{{brand}}-key": "wallet:{{customerId}}:{{n}}", "brace": "{ not a token }" }""")!;
-        Assert.Equal("""{"sbx-key":"wallet:c1:7","brace":"{ not a token }"}""", node.ToJsonString());
-    }
-
-    [Fact]
-    public void escaped_quotes_do_not_confuse_the_scanner()
-    {
-        var vars = new ScenarioVariables("sbx", "c1").Set("n", 7);
-        var node = vars.ExpandJson("""{ "a": "say \"{{brand}}\"", "b": {{n}} }""")!;
-        Assert.Equal("say \"sbx\"", node["a"]!.GetValue<string>());
-        Assert.Equal(7, node["b"]!.GetValue<int>());
-    }
-
-    [Fact]
-    public void matcher_tokens_survive_expansion()
-    {
-        var node = new ScenarioVariables().ExpandJson("""{ "id": "{{any:guid}}", "x": "{{ any }}" }""")!;
-        Assert.Equal("{{any:guid}}", node["id"]!.GetValue<string>());
-        Assert.Equal("{{ any }}", node["x"]!.GetValue<string>());
-    }
-
-    [Fact]
-    public void matcher_inside_a_longer_string_is_rejected()
-    {
-        Assert.Throws<InvalidOperationException>(() => new ScenarioVariables().ExpandJson("""{ "id": "x-{{any}}" }"""));
-    }
-
-    [Fact]
     public void unknown_variable_lists_known_ones()
     {
         var ex = Assert.Throws<InvalidOperationException>(() => new ScenarioVariables().ExpandText("/v1/{{betId}}"));
@@ -116,28 +77,6 @@ public class JsonSourceAndVariablesTests
     {
         var vars = new ScenarioVariables("sbx", "c1").Set("eventId", Guid.Parse("5b4e7c3a-0a36-4a38-9a90-5d2e9a2b1c11"));
         Assert.Equal("v1/sbx/5b4e7c3a-0a36-4a38-9a90-5d2e9a2b1c11/c1", vars.ExpandText("v1/{{brand}}/{{eventId}}/{{customerId}}"));
-    }
-
-    [Fact]
-    public void now_offsets_are_relative_to_the_fixed_now()
-    {
-        var now = new DateTimeOffset(2026, 9, 15, 10, 0, 0, TimeSpan.Zero);
-        var vars = new ScenarioVariables("sbx", "c1", now);
-        Assert.Equal("2026-09-15T10:00:00.0000000Z", vars.ExpandText("{{now}}"));
-        Assert.Equal("2026-09-16T10:00:00.0000000Z", vars.ExpandText("{{now+1d}}"));
-        Assert.Equal("2026-09-15T09:30:00.0000000Z", vars.ExpandText("{{now-30m}}"));
-        Assert.Equal("2026-09-15T12:00:00.0000000Z", vars.ExpandText("{{now+2h}}"));
-    }
-
-    [Fact]
-    public void patch_merges_objects_replaces_arrays_and_removes_nulls()
-    {
-        var vars = new ScenarioVariables("sbx", "c1").Set("n", 3);
-        var patched = Json.Patch(
-            """{ "name": "a", "terms": { "min": 1, "max": 9, "rows": [1, 2] }, "drop": true, "map": { "k": 1 } }""",
-            """{ "terms": { "min": "{{n}}", "rows": [] }, "drop": null, "map": {}, "extra": "{{brand}}" }""");
-
-        Assert.Equal("""{"name":"a","terms":{"min":3,"max":9,"rows":[]},"map":{},"extra":"sbx"}""", patched.ResolveText(vars));
     }
 
     [Fact]
@@ -156,31 +95,11 @@ public class JsonSourceAndVariablesTests
     }
 
     [Fact]
-    public void empty_patch_at_the_root_changes_nothing()
-    {
-        Assert.Equal("""{"a":1}""", Json.Patch("""{ "a": 1 }""", "{}").ResolveText());
-    }
-
-    [Fact]
     public void patch_keeps_the_clr_type_of_a_typed_source()
     {
         var patched = Json.From(new Sample("x", Colour.Red, null)).Patch("""{ "name": "y" }""");
         Assert.Equal(typeof(Sample), patched.ClrType);
         Assert.Equal("""{"name":"y","colour":"Red"}""", patched.ResolveText());
-    }
-
-    [Fact]
-    public void tokens_inside_variable_values_expand_at_use_time()
-    {
-        var vars = new ScenarioVariables("sbx", "c1")
-            .Set("walletId", "{{customerId}}:{{currency}}")
-            .Set("placed", new JsonObject { ["at"] = "{{now}}", ["wallet"] = "{{walletId}}" })
-            .Set("currency", "AUD");
-
-        Assert.Equal("c1:AUD", vars["walletId"]);
-        var placed = vars.ExpandJson("""{ "p": "{{placed}}" }""")!["p"]!;
-        Assert.Equal(vars.ExpandText("{{now}}"), placed["at"]!.GetValue<string>());
-        Assert.Equal("c1:AUD", placed["wallet"]!.GetValue<string>());
     }
 
     [Fact]
@@ -246,13 +165,6 @@ public class JsonSourceAndVariablesTests
     {
         Assert.Equal("{{job3}}", Json.Token("job3"));
         Assert.Throws<ArgumentException>(() => Json.Token(" "));
-    }
-
-    [Fact]
-    public void self_referencing_variables_fail_clearly()
-    {
-        var vars = new ScenarioVariables().Set("a", "x{{b}}").Set("b", "y{{a}}");
-        Assert.Contains("refers to itself", Assert.Throws<InvalidOperationException>(() => vars.ExpandText("{{a}}")).Message);
     }
 
     [Fact]

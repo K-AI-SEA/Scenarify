@@ -1,0 +1,40 @@
+[
+  {
+    "name": "merges objects, replaces arrays and removes nulls",
+    "target": "{ \"name\": \"a\", \"terms\": { \"min\": 1, \"max\": 9, \"rows\": [1, 2] }, \"drop\": true, \"map\": { \"k\": 1 } }",
+    "patch": "{ \"terms\": { \"min\": \"{{n}}\", \"rows\": [] }, \"drop\": null, \"map\": {}, \"extra\": \"{{brand}}\" }",
+    "variables": { "n": 3 },
+    "result": { "name": "a", "terms": { "min": 3, "max": 9, "rows": [] }, "map": {}, "extra": "sbx" }
+  },
+  {
+    "name": "an empty patch at the root changes nothing",
+    "target": "{ \"a\": 1 }",
+    "patch": "{}",
+    "result": { "a": 1 }
+  },
+  {
+    "name": "an object replaces a scalar",
+    "target": "{ \"a\": 1 }",
+    "patch": "{ \"a\": { \"b\": 2 } }",
+    "result": { "a": { "b": 2 } }
+  },
+  {
+    "name": "nulls inside a new object are dropped",
+    "target": "{}",
+    "patch": "{ \"a\": { \"b\": 1, \"c\": null } }",
+    "result": { "a": { "b": 1 } }
+  },
+  {
+    "name": "a patch that is not an object replaces the target",
+    "target": "{ \"a\": 1 }",
+    "patch": "[1]",
+    "result": [1]
+  },
+  {
+    "name": "locals reach the target and the patch",
+    "target": "{ \"b\": \"{{brand}}\" }",
+    "patch": "{ \"x\": \"{{x}}\" }",
+    "locals": { "brand": "other", "x": [1, 2] },
+    "result": { "b": "other", "x": [1, 2] }
+  }
+]
