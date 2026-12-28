@@ -8,7 +8,7 @@ mod recorder;
 mod sender;
 pub mod streams;
 
-pub use feature::{RedisFeature, RedisOptions};
+pub use feature::{RedisFeature, RedisOptions, consumer_ready};
 pub use recorder::{MAX_AGE, MAX_PER_TOPIC, RecordedMessage, StreamRecorder};
 pub use redis;
 pub use redisevents::PublishOptions;

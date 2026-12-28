@@ -38,6 +38,24 @@ fn order_created_then_listed() {
   async test, use `.run_async().await`.
 - For anything the steps do not cover, use `.given_fn`, `.when_fn` or `.then_fn` with an async closure. `assert!` works there.
 
+## Tables of cases and fake services
+
+Give each case of a table a test of its own, so that every failing one is reported. [`rstest`](https://crates.io/crates/rstest)
+does this and works with the shared fixture; turn its default features off, since Scenarify's tests are not async:
+
+```rust
+#[rstest]
+#[case::smallest("1", 201)]
+#[case::zero("0", 400)]
+fn an_amount_is_checked(#[case] amount: &str, #[case] status: u16) {
+    FIXTURE.scenario().when(http::post_empty(format!("payments/{{{{guid}}}}/{amount}"))).then_status(status).run();
+}
+```
+
+Where a stub is not enough because the other service must remember something, run a fake one inside the test process, as a
+`FixtureFeature`: it is then up before the service is waited for, and lives as long as the fixture.
+[`fake_service.rs`](crates/scenarify/tests/fake_service.rs) shows both, with an `axum` server.
+
 ## Know before you use it
 
 - **Use `cargo test`, not `cargo nextest`.** Nextest runs each test in its own process, so the fixture would start every time.

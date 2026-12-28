@@ -1,17 +1,16 @@
 # Rust Scenarify: viability plan
 
 Date: 2026-12-26
-Status: in progress. All four steps are done (2026-12-28). The decision whether to continue is open.
+Status: done. All four steps are done (2026-12-28), and the decision is to migrate.
 
 ## Summary
 
 **A Rust version of Scenarify is viable, and the library is the small part.** The main cost is moving existing
 scenarios out of C#.
 
-- **Recommendation:** build the core and Redis parts only, then pilot them on one service before deciding on any
-  migration.
-- **For now:** service tests stay in C#. A project with Rust services then needs both the Rust and .NET SDKs, which is a
-  known cost, accepted for the time being.
+- **Decision, 2026-12-28:** the pilot passed, so the project it came from moves its C# scenarios to the Rust crates. New
+  service tests there are written in Rust.
+- The .NET packages stay as they are, for services in any language.
 
 ## Why do it, and why wait
 
@@ -130,12 +129,13 @@ test usually wakes the service sooner. The gain comes from running tests togethe
 - Theories became loops, so the first failing case hides the rest. One fault failed 8 cases in C# and showed 1 in Rust.
 - Message types taken from a shared C# contract became literals, so renaming one in the contract no longer reaches the test.
 
-**Needed before a real migration**
+**Needed before a real migration**, all settled 2026-12-28
 
-- A results file for CI. The C# suite writes a `.trx` that CI reports from; `cargo test` writes none.
-- A shared test image build for Rust. The pilot has its own Dockerfile. It must build as fast as it can: no `--release`,
-  optimisation, LTO or debug info, because the tests use almost no CPU.
-- Separate results for each case of a theory.
+- A results file for CI: not needed. `cargo test` writes none, and CI can read totals and failures from its output.
+- A shared test image build for Rust: made by the project itself. It builds as fast as it can: no `--release`, optimisation,
+  LTO or debug info, because the tests use almost no CPU.
+- Separate results for each case of a theory: [`rstest`](../../rust/README.md#tables-of-cases-and-fake-services).
+- Readiness of a worker with no HTTP listener: `scenarify_redis::consumer_ready`.
 
 ## Go or stop
 
@@ -147,7 +147,4 @@ Continue after the pilot only if all three hold. Otherwise keep the C# version.
 
 One service is a small sample, and its suite has few custom C# steps compared with the rest.
 
-If it passes, write new tests in Rust and convert old ones when their service changes. Where services are still being
-ported, the C# tests stay until the ports are done.
-
-When to start migrating is open. Nothing depends on it today; the cost of waiting is keeping both SDKs.
+It passed, and the ports to Rust it was waiting for are finished, so the migration starts now.

@@ -12,7 +12,9 @@ use redisevents::consumer::host::Streams;
 use redisevents::{Connection, StreamMsg};
 use scenarify::eventually::eventually;
 use scenarify::{Error, Fixture, FixtureOptions, Result, block_on, json};
-use scenarify_redis::{PublishOptions, RedisFeature, RedisOptions, StreamRecorder, StreamSender, data, pubsub, redis, streams};
+use scenarify_redis::{
+    PublishOptions, RedisFeature, RedisOptions, StreamRecorder, StreamSender, consumer_ready, data, pubsub, redis, streams,
+};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -514,4 +516,45 @@ fn an_unreachable_redis_is_named_in_the_failure() {
     let fixture = Fixture::unstarted(FixtureOptions { startup_timeout: Duration::from_secs(2), ..worker(options) }).unwrap();
     let error = block_on(fixture.initialize()).unwrap_err();
     assert!(error.message().contains("localhost:1"), "{error}");
+}
+
+#[test]
+fn a_worker_is_ready_once_it_owns_a_partition_of_every_topic() {
+    let Some(address) = address() else { return };
+    let (topic, already_read) = (format!("ready-{}", id()), format!("ready-{}", id()));
+    let options = |startup_timeout| FixtureOptions {
+        readiness: Some(consumer_ready("billing", &[&already_read, &topic])),
+        startup_timeout,
+        ..worker(RedisOptions { connection_string: Some(address.clone()), ..Default::default() })
+    };
+    let consume = |connection: Connection, topic: &str, name: &'static str| {
+        Streams::builder(connection)
+            .topic(topic)
+            .options(ConsumerOptions { start_from_when_missing: StartFrom::Beginning, ..Default::default() })
+            .consumer(name)
+            .message_fn(|_: StreamMsg, _| async { Ok(()) })
+            .spawn()
+    };
+    let first = block_on(async { consume(connect().await, &already_read, "billing").await.unwrap() });
+    let too_early = Fixture::unstarted(options(Duration::from_secs(2))).unwrap();
+    let error = block_on(too_early.initialize()).unwrap_err();
+    assert!(error.message().contains(&format!("'billing' owns no partition of '{topic}'")), "{error}");
+    block_on(async {
+        let connection = connect().await;
+        let other = consume(connection.clone(), &topic, "other").await.unwrap();
+        let fixture = Fixture::unstarted(options(Duration::from_secs(15))).unwrap();
+        let ready = fixture.initialize();
+        let late = async {
+            tokio::time::sleep(Duration::from_millis(700)).await;
+            assert!(!feature(&fixture).owns_partition(&topic, "billing").await.unwrap(), "another consumer's claim counted");
+            consume(connection.clone(), &topic, "billing").await.unwrap()
+        };
+        let (ready, billing) = futures_util::future::join(ready, late).await;
+        ready.unwrap();
+        assert!(feature(&fixture).owns_partition(&topic, "billing").await.unwrap());
+        billing.shutdown().await.unwrap();
+        other.shutdown().await.unwrap();
+        first.shutdown().await.unwrap();
+        fixture.stop().await;
+    });
 }

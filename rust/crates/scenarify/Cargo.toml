@@ -22,8 +22,10 @@ tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+rstest = { version = "0.26", default-features = false }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["macros"] }
+tokio = { version = "1", features = ["macros", "net"] }
 
 [lints]
 workspace = true
