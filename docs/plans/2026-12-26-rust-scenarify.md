@@ -1,7 +1,7 @@
 # Rust Scenarify: viability plan
 
 Date: 2026-12-26
-Status: in progress. Steps 1 to 3 are done (2026-12-28); step 4 is not started.
+Status: in progress. All four steps are done (2026-12-28). The decision whether to continue is open.
 
 ## Summary
 
@@ -96,16 +96,55 @@ its own workflow and does not change the NuGet version.
    checks that a message type is given, which the compiler now does.
 4. **Pilot.** Convert the tests of one mid-sized service that uses both streams and mocks, and run both suites against
    the same image. Then break the service on purpose in a few places. Done when we know which faults each suite catches.
+   **Done 2026-12-28:** see [Pilot results](#pilot-results).
+
+## Pilot results
+
+The service is written in Rust and its suite uses HTTP, mocks, streams and direct Redis checks. All 33 C# test methods were
+converted (44 cases, because two of them are theories), using the published `scenarify` and `scenarify-redis` code
+unchanged. All 33 passed on the first run.
+
+**Faults.** 22 deliberate faults, chosen from the service's code before either suite ran against them. Both suites caught
+the same 19, with the same tests failing, and both missed the same 3. The Rust suite was run three or more times on each of
+the 19 and caught it every time.
+
+**Time**, on one development machine, not in CI:
+
+| | C# | Rust |
+|---|---|---|
+| Suite, one test at a time | 19 s | 18 s |
+| Suite, tests side by side | Not tried | 3 to 5 s in most runs, 18 s in one of 9 |
+| Test image after editing a test | 18 s | 5 s |
+| Test image from nothing | Not measured | 30 s, with the base images present |
+| Test image size | 266 MB | 91 MB |
+
+About 15 s of the one-at-a-time runs is a single scenario waiting for the service's periodic refresh. Side by side, another
+test usually wakes the service sooner. The gain comes from running tests together, which is not special to Rust.
+
+**What the conversion showed**
+
+- Every scenario kept its steps and order. Case files are shared, unchanged.
+- Templates that put values into JSON text became `serde_json::json!`, which reads better.
+- Theories became loops, so the first failing case hides the rest. One fault failed 8 cases in C# and showed 1 in Rust.
+- Message types taken from a shared C# contract became literals, so renaming one in the contract no longer reaches the test.
+
+**Needed before a real migration**
+
+- A results file for CI. The C# suite writes a `.trx` that CI reports from; `cargo test` writes none.
+- A shared test image build for Rust. The pilot has its own Dockerfile.
+- Separate results for each case of a theory.
 
 ## Go or stop
 
 Continue after the pilot only if all three hold. Otherwise keep the C# version.
 
-- The Rust suite catches every fault the C# suite catches.
-- CI for the pilot service takes no longer than it does today.
-- Most of its scenarios convert mechanically, without redesign.
+- The Rust suite catches every fault the C# suite catches. **Held:** 19 of 19.
+- CI for the pilot service takes no longer than it does today. **Likely, not shown in CI:** faster on a development machine.
+- Most of its scenarios convert mechanically, without redesign. **Held:** all 33.
+
+One service is a small sample, and its suite has few custom C# steps compared with the rest.
 
 If it passes, write new tests in Rust and convert old ones when their service changes. Where services are still being
 ported, the C# tests stay until the ports are done.
 
-When to start is open. Nothing depends on it today; the cost of waiting is keeping both SDKs.
+When to start migrating is open. Nothing depends on it today; the cost of waiting is keeping both SDKs.
