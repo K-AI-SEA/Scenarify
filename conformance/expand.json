@@ -1,0 +1,138 @@
+[
+  {
+    "name": "whole string token keeps the variable type",
+    "json": "{ \"stake\": \"{{stake}}\", \"flag\": \"{{flag}}\", \"none\": \"{{none}}\", \"brand\": \"{{brand}}\" }",
+    "variables": { "stake": 12.5, "flag": true, "none": null },
+    "result": { "stake": 12.5, "flag": true, "none": null, "brand": "sbx" }
+  },
+  {
+    "name": "unquoted tokens become JSON",
+    "json": "{ \"odds\": {{odds}}, \"ids\": {{ids}}, \"name\": {{brand}}, \"any\": {{any:number}} }",
+    "variables": { "odds": 3.5, "ids": ["a", "b"] },
+    "result": { "odds": 3.5, "ids": ["a", "b"], "name": "sbx", "any": "{{any:number}}" }
+  },
+  {
+    "name": "tokens inside strings and keys are textual",
+    "json": "{ \"{{brand}}-key\": \"wallet:{{customerId}}:{{n}}\", \"brace\": \"{ not a token }\" }",
+    "variables": { "n": 7 },
+    "result": { "sbx-key": "wallet:c1:7", "brace": "{ not a token }" }
+  },
+  {
+    "name": "an object inside a longer string is compact JSON",
+    "json": "{ \"a\": \"x={{o}}\" }",
+    "variables": { "o": { "b": [1, 2] } },
+    "result": { "a": "x={\"b\":[1,2]}" }
+  },
+  {
+    "name": "escaped quotes do not confuse the scanner",
+    "json": "{ \"a\": \"say \\\"{{brand}}\\\"\", \"b\": {{n}} }",
+    "variables": { "n": 7 },
+    "result": { "a": "say \"sbx\"", "b": 7 }
+  },
+  {
+    "name": "spaces inside the braces are allowed",
+    "json": "{ \"a\": \"{{ brand }}\", \"b\": {{ n }} }",
+    "variables": { "n": 7 },
+    "result": { "a": "sbx", "b": 7 }
+  },
+  {
+    "name": "matcher tokens survive as written",
+    "json": "{ \"id\": \"{{any:guid}}\", \"x\": \"{{ any }}\", \"gone\": \"{{absent}}\", \"text\": \"{{contains:Not enough funds}}\" }",
+    "result": { "id": "{{any:guid}}", "x": "{{ any }}", "gone": "{{absent}}", "text": "{{contains:Not enough funds}}" }
+  },
+  {
+    "name": "braces around text that is not a name are left alone",
+    "json": "{ \"a\": \"{{not a name}}\" }",
+    "result": { "a": "{{not a name}}" }
+  },
+  {
+    "name": "matcher inside a longer string is an error",
+    "json": "{ \"id\": \"x-{{any}}\" }",
+    "errorContains": ["any"]
+  },
+  {
+    "name": "matcher in plain text is an error",
+    "text": "/v1/{{any}}",
+    "errorContains": ["any"]
+  },
+  {
+    "name": "unknown variable is an error that lists the known ones",
+    "text": "/v1/{{betId}}",
+    "errorContains": ["betId", "customerId"]
+  },
+  {
+    "name": "names are case sensitive",
+    "text": "{{Brand}}",
+    "errorContains": ["Brand"]
+  },
+  {
+    "name": "plain text uses raw strings",
+    "text": "v1/{{brand}}/{{eventId}}/{{customerId}}",
+    "variables": { "eventId": "5b4e7c3a-0a36-4a38-9a90-5d2e9a2b1c11" },
+    "result": "v1/sbx/5b4e7c3a-0a36-4a38-9a90-5d2e9a2b1c11/c1"
+  },
+  {
+    "name": "null in plain text",
+    "text": "a={{n}}",
+    "variables": { "n": null },
+    "result": "a=null"
+  },
+  {
+    "name": "time: now",
+    "text": "{{now}}",
+    "result": "2026-09-15T10:00:00.0000000Z"
+  },
+  {
+    "name": "time: now+1d",
+    "text": "{{now+1d}}",
+    "result": "2026-09-16T10:00:00.0000000Z"
+  },
+  {
+    "name": "time: now-30m",
+    "text": "{{now-30m}}",
+    "result": "2026-09-15T09:30:00.0000000Z"
+  },
+  {
+    "name": "time: now+2h",
+    "text": "{{now+2h}}",
+    "result": "2026-09-15T12:00:00.0000000Z"
+  },
+  {
+    "name": "time: now+90s",
+    "text": "{{now+90s}}",
+    "result": "2026-09-15T10:01:30.0000000Z"
+  },
+  {
+    "name": "tokens inside variable values expand at use time",
+    "json": "{ \"p\": \"{{placed}}\" }",
+    "variables": { "walletId": "{{customerId}}:{{currency}}", "placed": { "at": "{{now}}", "wallet": "{{walletId}}" }, "currency": "AUD" },
+    "result": { "p": { "at": "2026-09-15T10:00:00.0000000Z", "wallet": "c1:AUD" } }
+  },
+  {
+    "name": "variables that refer to each other are an error",
+    "text": "{{a}}",
+    "variables": { "a": "x{{b}}", "b": "y{{a}}" },
+    "errorContains": ["refers to itself"]
+  },
+  {
+    "name": "a JSON text variable resolves its unquoted tokens at use time",
+    "json": "{ \"e\": \"{{event}}\" }",
+    "sources": { "event": "{ \"brand\": \"{{brand}}\", \"id\": {{eventId}} }" },
+    "variables": { "eventId": 9 },
+    "result": { "e": { "brand": "sbx", "id": 9 } }
+  },
+  {
+    "name": "locals come first, then variables, and may name a variable",
+    "json": "{ \"jobId\": \"{{jobId}}\", \"customer\": \"{{customerId}}\", \"selectionId\": \"{{n}}\", \"label\": \"sel-{{n}}\" }",
+    "variables": { "job3": "id-3" },
+    "locals": { "jobId": "{{job3}}", "n": 3 },
+    "result": { "jobId": "id-3", "customer": "c1", "selectionId": 3, "label": "sel-3" }
+  },
+  {
+    "name": "locals do not change tokens inside stored variables",
+    "json": "{ \"eventId\": \"{{eventId}}\", \"events\": \"{{events}}\" }",
+    "variables": { "eventId": "e1", "events": [{ "id": "{{eventId}}" }] },
+    "locals": { "eventId": "e2" },
+    "result": { "eventId": "e2", "events": [{ "id": "e1" }] }
+  }
+]

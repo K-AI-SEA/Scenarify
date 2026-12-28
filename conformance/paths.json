@@ -1,0 +1,177 @@
+[
+  {
+    "name": "single: bare name",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["status"],
+    "result": "Settled"
+  },
+  {
+    "name": "single: dollar prefix",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["$.status"],
+    "result": "Settled"
+  },
+  {
+    "name": "single: index",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["$.legs[1].odds"],
+    "result": 1.5
+  },
+  {
+    "name": "single: nested",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[0].product.code"],
+    "result": "FWIN"
+  },
+  {
+    "name": "single: quoted name",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["$['payout']"],
+    "result": 35.0
+  },
+  {
+    "name": "single: double quoted name",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["$[\"payout\"]"],
+    "result": 35.0
+  },
+  {
+    "name": "single: dollar alone is the root",
+    "operation": "single",
+    "root": [1],
+    "paths": ["$"],
+    "result": [1]
+  },
+  {
+    "name": "single: a present null is found",
+    "operation": "single",
+    "root": { "a": null },
+    "paths": ["a"],
+    "result": null
+  },
+  {
+    "name": "single: nothing selected is an error",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["nope"],
+    "errorContains": ["nope", "selected nothing"]
+  },
+  {
+    "name": "single: index past the end is an error",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[2]"],
+    "errorContains": ["selected nothing"]
+  },
+  {
+    "name": "single: several selected is an error",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[*].odds"],
+    "errorContains": ["more than one"]
+  },
+  {
+    "name": "single: unclosed bracket is an error",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[0"],
+    "errorContains": ["legs[0"]
+  },
+  {
+    "name": "single: unsupported index is an error",
+    "operation": "single",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[-1]"],
+    "errorContains": ["-1"]
+  },
+  {
+    "name": "select: array wildcard gives concrete paths",
+    "operation": "select",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[*].product.type"],
+    "result": [{ "path": "$.legs[0].product.type", "value": "win" }, { "path": "$.legs[1].product.type", "value": "place" }]
+  },
+  {
+    "name": "select: object wildcard keeps property order",
+    "operation": "select",
+    "root": { "b": 1, "a b": 2 },
+    "paths": ["*"],
+    "result": [{ "path": "$.b", "value": 1 }, { "path": "$['a b']", "value": 2 }]
+  },
+  {
+    "name": "select: nothing",
+    "operation": "select",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["nope"],
+    "result": []
+  },
+  {
+    "name": "project: keeps the structure of selected paths only",
+    "operation": "project",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["status", "legs[*].product.type", "payout"],
+    "result": { "status": "Settled", "legs": [{ "product": { "type": "win" } }, { "product": { "type": "place" } }], "payout": 35.0 }
+  },
+  {
+    "name": "project: merges overlapping array paths",
+    "operation": "project",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[*].odds", "legs[0].product.code"],
+    "result": { "legs": [{ "odds": 3.5, "product": { "code": "FWIN" } }, { "odds": 1.5 }] }
+  },
+  {
+    "name": "project: other elements become any",
+    "operation": "project",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[1].odds"],
+    "result": { "legs": ["{{any}}", { "odds": 1.5 }] }
+  },
+  {
+    "name": "project: nothing selected is an empty object",
+    "operation": "project",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["nope"],
+    "result": {}
+  },
+  {
+    "name": "remove: property",
+    "operation": "remove",
+    "root": { "status": "x", "a": 1 },
+    "paths": ["status"],
+    "result": { "a": 1 }
+  },
+  {
+    "name": "remove: wildcard",
+    "operation": "remove",
+    "root": { "legs": [{ "odds": 1, "product": 1 }, { "odds": 2, "product": 2 }] },
+    "paths": ["legs[*].product"],
+    "result": { "legs": [{ "odds": 1 }, { "odds": 2 }] }
+  },
+  {
+    "name": "remove: a missing path changes nothing",
+    "operation": "remove",
+    "root": { "a": 1 },
+    "paths": ["x.y"],
+    "result": { "a": 1 }
+  },
+  {
+    "name": "remove: an array element is an error",
+    "operation": "remove",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["legs[0]"],
+    "errorContains": ["legs[0]"]
+  },
+  {
+    "name": "remove: the root is an error",
+    "operation": "remove",
+    "root": { "status": "Settled", "payout": 35.0, "legs": [{ "product": { "type": "win", "code": "FWIN" }, "odds": 3.5 }, { "product": { "type": "place", "code": "FPLC" }, "odds": 1.5 }] },
+    "paths": ["$"],
+    "errorContains": ["root"]
+  }
+]

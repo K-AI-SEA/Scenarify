@@ -1,7 +1,8 @@
 # Rust Scenarify: viability plan
 
 Date: 2026-12-26
-Status: plan only. No Rust code has been written beyond a throwaway spike.
+Status: in progress. Step 1 is done (2026-12-28); steps 2 to 4 are not started. No Rust code has been written beyond a
+throwaway spike.
 
 ## Summary
 
@@ -85,6 +86,7 @@ The Rust code would go in a separate `Scenarify-rs` repository, as
 
 1. **Shared conformance cases.** Turn the C# tests for matching, tokens and paths into JSON case files that both
    versions run. Done when the C# version passes them all. This is useful even if the Rust version stops here.
+   **Done 2026-12-28:** 129 cases in [`conformance/`](../../conformance/README.md), run by `ConformanceTests.cs`.
 2. **Core crate.** Build the scenario builder, HTTP and mock steps, JSON matching, `Eventually` and the fixture. Done
    when every shared case passes, and the HTTP and mock tests pass against a real MockServer.
 3. **Redis crate.** Settle the open recorder question first, then build the sender, recorder and steps. Done when each C#
