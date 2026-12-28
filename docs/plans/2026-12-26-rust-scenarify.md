@@ -107,6 +107,8 @@ unchanged. All 33 passed on the first run.
 **Faults.** 22 deliberate faults, chosen from the service's code before either suite ran against them. Both suites caught
 the same 19, with the same tests failing, and both missed the same 3. The Rust suite was run three or more times on each of
 the 19 and caught it every time.
+The 3 misses were gaps in the C# suite that the conversion copied. Both suites have since been extended, and each now
+catches all 3. One of the new scenarios must run alone in Rust: other tests running beside it would hide the fault.
 
 **Time**, on one development machine, not in CI:
 
@@ -131,7 +133,8 @@ test usually wakes the service sooner. The gain comes from running tests togethe
 **Needed before a real migration**
 
 - A results file for CI. The C# suite writes a `.trx` that CI reports from; `cargo test` writes none.
-- A shared test image build for Rust. The pilot has its own Dockerfile.
+- A shared test image build for Rust. The pilot has its own Dockerfile. It must build as fast as it can: no `--release`,
+  optimisation, LTO or debug info, because the tests use almost no CPU.
 - Separate results for each case of a theory.
 
 ## Go or stop
