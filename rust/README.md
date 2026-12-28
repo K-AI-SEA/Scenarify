@@ -4,7 +4,8 @@ Given/When/Then tests for a service that runs in its own process or container: H
 matching that lists every difference. It is a Rust version of [Scenarify for .NET](../README.md),
 and uses the same case files, mock files and `{{tokens}}`.
 
-**Status:** early. HTTP, mocks, matching and the fixture work. Redis Streams steps are next. Not on crates.io yet.
+**Status:** early. HTTP, mocks, matching and the fixture work. Redis steps are in a second crate,
+[`scenarify-redis`](crates/scenarify-redis/README.md). Not on crates.io yet.
 
 ```rust
 use std::sync::LazyLock;
@@ -62,7 +63,8 @@ Both versions run the cases in [`conformance/`](../conformance/README.md). Chang
 
 ```bash
 docker run -d -p 1080:1080 mockserver/mockserver:5.15.0
-cd rust && SCENARIFY_TEST_MOCKSERVER=http://localhost:1080 cargo test
+docker run -d -p 6379:6379 redis:8-alpine
+cd rust && SCENARIFY_TEST_MOCKSERVER=http://localhost:1080 SCENARIFY_TEST_REDIS=localhost:6379 cargo test
 ```
 
-Without that variable the MockServer tests are skipped.
+The tests that need a server are skipped when its variable is not set.

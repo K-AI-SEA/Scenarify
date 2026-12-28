@@ -13,27 +13,33 @@ enum Check {
     Satisfies(Assertion),
 }
 
-/// The checks a step applies to a JSON body. `ignoring` and `unordered_arrays` apply to every comparison on the step.
+/// The checks a step applies to a JSON body, for crates that add steps of their own.
 #[derive(Default)]
-pub(crate) struct BodyCheck {
+pub struct BodyCheck {
     checks: Vec<Check>,
-    pub(crate) options: MatchOptions,
+    /// How every comparison is made, except for `exact`, which each check sets itself.
+    pub options: MatchOptions,
 }
 
 impl BodyCheck {
-    pub(crate) fn is_set(&self) -> bool {
+    /// True once there is something to check.
+    #[must_use]
+    pub fn is_set(&self) -> bool {
         !self.checks.is_empty()
     }
 
-    pub(crate) fn matches(&mut self, expected: JsonSource, exact: bool) {
+    /// The body has everything in `expected`, or equals it when `exact`.
+    pub fn matches(&mut self, expected: JsonSource, exact: bool) {
         self.checks.push(Check::Matches { expected, exact });
     }
 
-    pub(crate) fn contains(&mut self, element: JsonSource, within: Option<String>) {
+    /// The body, or the arrays that `within` selects, has an element that matches.
+    pub fn contains(&mut self, element: JsonSource, within: Option<String>) {
         self.checks.push(Check::Contains { element, within });
     }
 
-    pub(crate) fn satisfies<T: DeserializeOwned, R: Outcome>(&mut self, assertion: impl Fn(T) -> R + Send + Sync + 'static) {
+    /// The body, read as a type, passes this check.
+    pub fn satisfies<T: DeserializeOwned, R: Outcome>(&mut self, assertion: impl Fn(T) -> R + Send + Sync + 'static) {
         self.checks.push(Check::Satisfies(Box::new(move |actual| {
             // Parsed from text: with every digit kept, some types do not read back from a `Value`.
             let value = serde_json::from_str(&actual.to_string())
@@ -43,7 +49,11 @@ impl BodyCheck {
         })));
     }
 
-    pub(crate) fn verify(&self, actual: &Value, context: &ScenarioContext, description: &str) -> Result<()> {
+    /// Runs the checks in the order they were added.
+    ///
+    /// # Errors
+    /// At the first check that fails; `description` says what was being checked.
+    pub fn verify(&self, actual: &Value, context: &ScenarioContext, description: &str) -> Result<()> {
         for check in &self.checks {
             match check {
                 Check::Matches { expected, exact } => {
