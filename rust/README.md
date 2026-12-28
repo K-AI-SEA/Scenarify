@@ -45,6 +45,15 @@ fn order_created_then_listed() {
 - **It turns on two `serde_json` features**, `arbitrary_precision` and `preserve_order`. Cargo applies them to everything built
   together with your tests, so keep these tests in a package of their own, away from the service's code.
 - It calls `http://` addresses only.
+- **Do not optimise the tests.** They wait on the service and use almost no CPU, so all that matters is how soon they are
+  built. Run them without `--release`, and turn off what slows the build in the test package's `Cargo.toml`:
+
+  ```toml
+  [profile.dev]
+  opt-level = 0        # the default; never raise it, for dependencies either
+  debug = false        # a panic still names its file and line
+  incremental = false  # for an image build, which starts clean
+  ```
 
 ## Not the same as .NET
 
