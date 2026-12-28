@@ -32,6 +32,8 @@ You can, and Scenarify doesn't stop you (see "Escape hatches" below) — but mos
 - **One fixture, not six.** `ServiceTestFixture` handles configuration layering, MockServer setup, health waits, and
   optional add-on features (`RedisFeature` for streams). Every project's `Fixture.cs` becomes a handful of lines.
 
+An early [Rust version](rust/README.md) for services written in Rust is in `rust/`.
+
 ## Features
 
 - **Scenario builder**: `Given*` (setup) → `When` (trigger) → `Then+` (checks). There is exactly one `When`: earlier
