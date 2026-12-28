@@ -20,6 +20,7 @@ mod runtime;
 mod scenario;
 pub mod standard_api;
 
+pub use body_check::BodyCheck;
 pub use config::Config;
 pub use context::{FnStep, GivenStep, HttpResult, ScenarioContext, Step, ThenStep, WhenStep, step};
 pub use error::{Error, Outcome, Result};

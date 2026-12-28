@@ -1,7 +1,7 @@
 # Rust Scenarify: viability plan
 
 Date: 2026-12-26
-Status: in progress. Steps 1 and 2 are done (2026-12-28); steps 3 and 4 are not started.
+Status: in progress. Steps 1 to 3 are done (2026-12-28); step 4 is not started.
 
 ## Summary
 
@@ -52,7 +52,7 @@ should not be used in production.
 | Risk | What we know | Answer |
 |---|---|---|
 | A shared fixture stops working between tests | Spike: each `#[tokio::test]` has its own runtime, and the fixture's background task stopped when the first test ended | Scenarify owns one runtime for the whole test process. This worked in the spike |
-| The stream recorder misses or replays messages | **Open:** not yet checked that `redisevents` can fix its start at the stream's tail and save no positions | Check this first in step 3 |
+| The stream recorder misses or replays messages | Settled in step 3: `redisevents` fixes its start before it returns and can keep positions out of Redis. Starting from `Now` with nothing saved looks for the tail again when an error restarts the reader | The recorder keeps the positions in memory, so it carries on from the last message it saw |
 | No teardown of the fixture | Spike: Rust never drops a static | No problem where compose owns the containers; elsewhere, an explicit cleanup hook |
 | Large numbers compare as equal | Spike: two different 29-digit numbers compared equal with default `serde_json` | Turn on `arbitrary_precision` and compare as decimals |
 | `cargo nextest` runs each test in its own process | Known behaviour, not tested here. The fixture would start once per test, and the `ConsecutiveTimeoutLimit` count would reset | Support `cargo test` only at first |
@@ -92,6 +92,8 @@ its own workflow and does not change the NuGet version.
    `mock-server`.
 3. **Redis crate.** Settle the open recorder question first, then build the sender, recorder and steps. Done when each C#
    stream test has a passing Rust equivalent, including topics with two partitions.
+   **Done 2026-12-28:** [`scenarify-redis`](../../rust/crates/scenarify-redis/README.md). The one C# test with no equivalent
+   checks that a message type is given, which the compiler now does.
 4. **Pilot.** Convert the tests of one mid-sized service that uses both streams and mocks, and run both suites against
    the same image. Then break the service on purpose in a few places. Done when we know which faults each suite catches.
 

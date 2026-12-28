@@ -45,10 +45,16 @@ jobs:
       mockserver:
         image: mockserver/mockserver:5.15.0
         ports: ["1080:1080"]
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-retries 15
     env:
       SCENARIFY_TEST_MOCKSERVER: http://localhost:1080
-      # A missing MockServer must fail the run, not skip its tests.
+      SCENARIFY_TEST_REDIS: localhost:6379
+      # A missing server must fail the run, not skip its tests.
       SCENARIFY_REQUIRE_MOCKSERVER: "1"
+      SCENARIFY_REQUIRE_REDIS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
