@@ -62,7 +62,8 @@ Where a stub is not enough because the other service must remember something, ru
 - **Nothing stops the fixture at the end.** Rust never drops a static. Call `Fixture::stop` where that matters.
 - **It turns on two `serde_json` features**, `arbitrary_precision` and `preserve_order`. Cargo applies them to everything built
   together with your tests, so keep these tests in a package of their own, away from the service's code.
-- It calls `http://` addresses only.
+- It calls `http://` addresses only, unless you turn on its `https` feature. That is for tests against a deployed environment; it
+  makes the first build slower.
 - **Do not optimise the tests.** They wait on the service and use almost no CPU, so all that matters is how soon they are
   built. Run them without `--release`, and turn off what slows the build in the test package's `Cargo.toml`:
 
